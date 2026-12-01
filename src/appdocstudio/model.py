@@ -72,7 +72,7 @@ class ClassInfo:
 @dataclass
 class ModuleInfo:
     path: str  # project-relative path
-    language: str  # python | typescript | javascript
+    language: str  # python | typescript | javascript | rust | go
     lines: int = 0
     doc: Optional[str] = None
     summary: Optional[str] = None

@@ -16,16 +16,22 @@ from pathlib import Path
 from .model import LicenceInfo, ProjectInfo
 from .parser_python import parse_python_file
 from .parser_js import parse_js_file
+from .parser_rust import parse_rust_file
+from .parser_go import parse_go_file
 
 _SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist",
-              "build", "out", "coverage", ".next", ".release-gate", "test-output"}
+              "build", "out", "coverage", ".next", ".release-gate", "test-output",
+              "target"}
 _PY_EXTS = {".py"}
 _JS_EXTS = {".ts", ".tsx", ".mts", ".cts"}
 _JS_PLAIN_EXTS = {".js", ".jsx", ".mjs", ".cjs"}
-_SOURCE_EXTS = _PY_EXTS | _JS_EXTS | _JS_PLAIN_EXTS
+_RUST_EXTS = {".rs"}
+_GO_EXTS = {".go"}
+_SOURCE_EXTS = _PY_EXTS | _JS_EXTS | _JS_PLAIN_EXTS | _RUST_EXTS | _GO_EXTS
 _CONFIG_NAMES = {"package.json", "pyproject.toml", "tsconfig.json", "Dockerfile",
                  "docker-compose.yml", "docker-compose.yaml", ".env.example",
-                 "Makefile", "wrangler.toml", "vercel.json", "netlify.toml"}
+                 "Makefile", "wrangler.toml", "vercel.json", "netlify.toml",
+                 "Cargo.toml", "go.mod"}
 
 _LICENCE_MARKERS = [
     ("Apache License", "Apache-2.0"),
@@ -95,6 +101,10 @@ def scan_project(root: str | Path) -> ProjectInfo:
                 continue
             if ext in _PY_EXTS:
                 module = parse_python_file(path, root)
+            elif ext in _RUST_EXTS:
+                module = parse_rust_file(path, root)
+            elif ext in _GO_EXTS:
+                module = parse_go_file(path, root)
             else:
                 module = parse_js_file(path, root)
             module.sha256 = sha

@@ -95,7 +95,7 @@ class Pack:
 def _module_table(p: ProjectInfo) -> str:
     """Build the Markdown module-inventory table (path, language, lines, function and class counts), or a note when no modules were parsed."""
     if not p.modules:
-        return "_No parseable source modules (Python / TypeScript / JavaScript) were found._"
+        return "_No parseable source modules (Python / TypeScript / JavaScript / Rust / Go) were found._"
     rows = ["| Module | Language | Lines | Functions | Classes |",
             "|---|---|---:|---:|---:|"]
     for m in p.modules:
