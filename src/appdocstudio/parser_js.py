@@ -48,6 +48,7 @@ _PUNCT2 = ("=>", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=",
 
 
 def lex(source: str) -> list[Token]:
+    """Tokenise JS/TS source into identifier, string, number, punctuation, comment and doc tokens, tracking line numbers; template-literal interpolations are consumed with brace balance."""
     tokens: list[Token] = []
     i, n, line = 0, len(source), 1
     while i < n:
@@ -164,6 +165,7 @@ _CLOSE = set(_OPEN.values())
 
 class Parser:
     def __init__(self, tokens: list[Token]):
+        """Prepare the token stream for parsing: drop plain comments and attach each JSDoc block to the code token that follows it."""
         # Doc comments are attached to the code token that follows them,
         # so consuming a declaration never has to skip over comments.
         self.toks: list[Token] = []
@@ -180,26 +182,31 @@ class Parser:
 
     # -- stream helpers ----------------------------------------------------
     def peek(self, off: int = 0) -> Token | None:
+        """Return the token at the cursor (plus an optional offset) without consuming it, or None past the end of the stream."""
         idx = self.pos + off
         return self.toks[idx] if 0 <= idx < len(self.toks) else None
 
     def next(self) -> Token | None:
+        """Consume and return the token at the cursor, or None past the end of the stream."""
         tok = self.peek()
         if tok is not None:
             self.pos += 1
         return tok
 
     def at(self, value: str) -> bool:
+        """Return True when the token at the cursor has the given value."""
         tok = self.peek()
         return tok is not None and tok.value == value
 
     def eat(self, value: str) -> bool:
+        """Consume the token at the cursor when it has the given value; returns whether it consumed one."""
         if self.at(value):
             self.next()
             return True
         return False
 
     def take_doc(self) -> str | None:
+        """Detach and return the JSDoc text attached to the token at the cursor, or None when it carries none."""
         tok = self.peek()
         if tok is not None and tok.doc:
             doc, tok.doc = tok.doc, None
@@ -265,6 +272,7 @@ class Parser:
                     return
 
     def skip_statement(self) -> None:
+        """Skip one statement: consume tokens up to and including its terminating semicolon at depth 0, stopping before an unmatched closing brace."""
         depth = 0
         while True:
             tok = self.peek()
@@ -343,6 +351,7 @@ class Parser:
 
     @staticmethod
     def _one_param(group: list[Token]) -> Param:
+        """Build one Param from a parameter's tokens: name (or the whole destructuring pattern), rest marker, optionality, type annotation, and default value."""
         vals = [t.value for t in group]
         # strip leading modifiers / rest
         rest = False
@@ -396,6 +405,7 @@ class Parser:
 
     # -- declarations ------------------------------------------------------
     def parse_module(self, mod: ModuleInfo) -> ModuleInfo:
+        """Parse every top-level declaration into the module; a construct outside the declaration grammar costs one skipped token, never the whole module."""
         while True:
             tok = self.peek()
             if tok is None:
@@ -409,6 +419,7 @@ class Parser:
         return mod
 
     def parse_top_level(self, mod: ModuleInfo) -> None:
+        """Parse one top-level construct into the module: an import, an export, a function, class, interface, type alias or enum declaration, or a variable declaration; anything else is skipped as a statement."""
         tok = self.peek()
         if tok is None:
             return
@@ -495,6 +506,7 @@ class Parser:
         self.skip_statement()
 
     def parse_function(self, async_: bool = False) -> FunctionInfo | None:
+        """Parse a function declaration at the cursor (doc, name, type parameters, parameters, return type) and consume its body; returns None when no identifier name follows the keyword."""
         doc = self.take_doc()
         line = self.peek().line if self.peek() else 0
         self.next()  # 'function'
@@ -513,6 +525,7 @@ class Parser:
                             doc=doc, summary=first_summary(doc), is_async=async_, line=line)
 
     def parse_class(self) -> ClassInfo | None:
+        """Parse a class declaration: doc, name, extends base, and members via parse_class_member; returns None when no identifier name follows the keyword."""
         doc = self.take_doc()
         line = self.peek().line if self.peek() else 0
         self.eat("abstract")
@@ -545,6 +558,7 @@ class Parser:
         return cls
 
     def parse_class_member(self, cls: ClassInfo) -> None:
+        """Parse one class member into the class: a method (including getters, setters, and the constructor) with modifiers and doc, or a property with its type and optionality."""
         doc = self.take_doc()
         # decorators
         while self.at("@"):
@@ -619,6 +633,7 @@ class Parser:
         cls.properties.append(Param(name=name, type=ptype, optional=optional))
 
     def parse_interface(self) -> ClassInfo | None:
+        """Parse a TypeScript interface into a ClassInfo of kind interface, with extends bases, method signatures, and properties; returns None when no identifier name follows the keyword."""
         doc = self.take_doc()
         line = self.peek().line if self.peek() else 0
         self.next()  # 'interface'
@@ -674,6 +689,7 @@ class Parser:
         return cls
 
     def parse_enum(self) -> ClassInfo | None:
+        """Parse a TypeScript enum into a ClassInfo of kind enum, with each member name recorded as a property; returns None when no identifier name follows the keyword."""
         doc = self.take_doc()
         line = self.peek().line if self.peek() else 0
         self.next()  # 'enum'
@@ -697,6 +713,7 @@ class Parser:
         return cls
 
     def parse_variable(self, mod: ModuleInfo, exported: bool) -> None:
+        """Parse a const/let/var declaration list: an arrow-function or function-expression initializer becomes a module function, any other initializer a module variable."""
         doc = self.take_doc()
         self.next()  # const/let/var
         while True:
@@ -766,6 +783,7 @@ class Parser:
 
 
 def parse_js(source: str, rel_path: str, language: str = "typescript") -> ModuleInfo:
+    """Parse JS/TS source text into a ModuleInfo, taking the module doc from a leading JSDoc block when one precedes any code."""
     mod = ModuleInfo(path=rel_path, language=language, lines=source.count("\n") + 1)
     tokens = lex(source)
     # module doc: a leading doc comment before any code token
@@ -783,6 +801,7 @@ def parse_js(source: str, rel_path: str, language: str = "typescript") -> Module
 
 
 def parse_js_file(path: Path, root: Path) -> ModuleInfo:
+    """Read a JS/TS file, pick the language (TypeScript or JavaScript) from its extension, and parse it with its path relative to the project root."""
     source = path.read_text(encoding="utf-8", errors="replace")
     language = "typescript" if path.suffix in (".ts", ".tsx", ".mts", ".cts") else "javascript"
     return parse_js(source, str(path.relative_to(root)), language)

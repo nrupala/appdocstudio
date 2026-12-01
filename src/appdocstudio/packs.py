@@ -42,6 +42,7 @@ class Pack:
     sections: list[Section] = field(default_factory=list)
 
     def to_markdown(self, project: ProjectInfo, doc_format: str = "diataxis") -> str:
+        """Render this pack to Markdown for a project in the given standards-format profile: title, conventions note, front matter, quadrant sections (clause-numbered where the profile requires), and the profile footer."""
         from .formats import _front_body, get_format
         profile = get_format(doc_format)
         lines = [f"# {project.name} — {profile.heading(self.title)}", ""]
@@ -92,6 +93,7 @@ class Pack:
 # ----------------------------------------------------------------------
 
 def _module_table(p: ProjectInfo) -> str:
+    """Build the Markdown module-inventory table (path, language, lines, function and class counts), or a note when no modules were parsed."""
     if not p.modules:
         return "_No parseable source modules (Python / TypeScript / JavaScript) were found._"
     rows = ["| Module | Language | Lines | Functions | Classes |",
@@ -103,6 +105,7 @@ def _module_table(p: ProjectInfo) -> str:
 
 
 def _api_reference(p: ProjectInfo) -> str:
+    """Build the API-reference body: per module, each function and class with its signature and doc summary, plus methods, properties, and type aliases."""
     if not p.modules:
         return "_No API surface was extracted._"
     out: list[str] = []
@@ -130,6 +133,7 @@ def _api_reference(p: ProjectInfo) -> str:
 
 
 def _licence_table(p: ProjectInfo) -> str:
+    """Build the Markdown licence-inventory table (SPDX identifier and source), or guidance text when no licences were detected."""
     if not p.licences:
         return "_No licence identifiers were detected. Add a LICENSE file and SPDX identifiers so this inventory can be generated._"
     rows = ["| SPDX identifier | Source |", "|---|---|"]
@@ -139,6 +143,7 @@ def _licence_table(p: ProjectInfo) -> str:
 
 
 def _openapi_block(p: ProjectInfo) -> str:
+    """Describe the project's OpenAPI document (location, title, version, and endpoint paths), or a note when none was found."""
     if not p.openapi:
         return "_No OpenAPI description was found in this project. If the project exposes an HTTP API, add an OpenAPI 3.1 description (`openapi.json`) and this section will document it._"
     lines = [f"OpenAPI description found at `{p.openapi['path']}`"
@@ -155,6 +160,7 @@ def _openapi_block(p: ProjectInfo) -> str:
 
 
 def _scripts_block(p: ProjectInfo, empty: str) -> str:
+    """Build the Markdown table of package scripts (name and command, sorted by name), or the given empty-state text when the project declares none."""
     if not p.scripts:
         return empty
     rows = ["| Script | Command |", "|---|---|"]
@@ -168,6 +174,7 @@ def _scripts_block(p: ProjectInfo, empty: str) -> str:
 # ----------------------------------------------------------------------
 
 def _users(p: ProjectInfo) -> Pack:
+    """Build the users pack (User Guide): getting started, common tasks, the module table, and what the product is, drawn from module summaries."""
     pack = Pack(role="users", title=ROLE_TITLES["users"])
     features = [m.summary for m in p.modules if m.summary][:8]
     feature_list = "\n".join(f"- {s}" for s in features) if features else \
@@ -192,6 +199,7 @@ def _users(p: ProjectInfo) -> Pack:
 
 
 def _developers(p: ProjectInfo) -> Pack:
+    """Build the developers pack: setup steps, extension guidance, the API reference, the OpenAPI block, and architecture and dependency notes."""
     pack = Pack(role="developers", title=ROLE_TITLES["developers"])
     imports = sorted({imp for m in p.modules for imp in m.imports})
     deps = "\n".join(f"- `{d}`" for d in p.dependencies) if p.dependencies else "_No declared dependencies were detected._"
@@ -219,6 +227,7 @@ def _developers(p: ProjectInfo) -> Pack:
 
 
 def _maintainers(p: ProjectInfo) -> Pack:
+    """Build the maintainers pack: first-session and release steps, licence and module inventories, and the documentation-health verdict computed from undocumented items."""
     pack = Pack(role="maintainers", title=ROLE_TITLES["maintainers"])
     undocumented = [(m.path, f.name) for m in p.modules for f in
                     (m.functions + [meth for c in m.classes for meth in c.methods]) if not f.summary]
@@ -244,6 +253,7 @@ def _maintainers(p: ProjectInfo) -> Pack:
 
 
 def _regulators(p: ProjectInfo) -> Pack:
+    """Build the regulators pack: an honest scope statement, verification steps, the licence inventory, and a SHA-256 source-file inventory for audit comparison."""
     pack = Pack(role="regulators", title=ROLE_TITLES["regulators"])
     inventory = ["| File | SHA-256 (first 16) | Lines |", "|---|---|---:|"]
     for m in p.modules:
@@ -273,6 +283,7 @@ def _regulators(p: ProjectInfo) -> Pack:
 
 
 def _admins(p: ProjectInfo) -> Pack:
+    """Build the admins pack: install and configure steps, backup guidance, configuration-file and script inventories, and licence obligations for operators."""
     pack = Pack(role="admins", title=ROLE_TITLES["admins"])
     configs = "\n".join(f"- `{c}`" for c in p.config_files) if p.config_files else "_No configuration files were detected._"
     pack.sections = [
@@ -292,6 +303,7 @@ def _admins(p: ProjectInfo) -> Pack:
 
 
 def _ops(p: ProjectInfo) -> Pack:
+    """Build the ops pack (Operations Runbook): bring-up steps, incident response, CI workflow and script inventories, and the system-shape summary."""
     pack = Pack(role="ops", title=ROLE_TITLES["ops"])
     ci = "\n".join(f"- `{w}`" for w in p.ci_workflows) if p.ci_workflows else "_No CI workflows were detected._"
     pack.sections = [
@@ -318,12 +330,14 @@ _BUILDERS = {"users": _users, "developers": _developers, "maintainers": _maintai
 
 
 def build_pack(project: ProjectInfo, role: str) -> Pack:
+    """Build the pack for one role; raises ValueError for an unknown role."""
     if role not in _BUILDERS:
         raise ValueError(f"Unknown role '{role}'. Valid roles: {', '.join(ROLES)}")
     return _BUILDERS[role](project)
 
 
 def build_all_packs(project: ProjectInfo) -> list[Pack]:
+    """Build all six role packs, in ROLES order."""
     return [build_pack(project, role) for role in ROLES]
 
 
@@ -348,4 +362,5 @@ def cyclonedx_bom(project: ProjectInfo) -> dict:
 
 
 def bom_json(project: ProjectInfo) -> str:
+    """Serialise the project's CycloneDX component inventory to a JSON text (with a trailing newline)."""
     return json.dumps(cyclonedx_bom(project), indent=2) + "\n"

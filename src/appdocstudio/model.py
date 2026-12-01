@@ -17,6 +17,7 @@ class Param:
     optional: bool = False
 
     def signature(self) -> str:
+        """Render this parameter as it appears in a signature: name, optional marker, type, and default value."""
         out = self.name
         if self.optional and self.default is None:
             out += "?"
@@ -42,6 +43,7 @@ class FunctionInfo:
     decorators: list[str] = field(default_factory=list)
 
     def signature(self) -> str:
+        """Render this function as a one-line signature, with static/async prefixes, parameters, and return type."""
         prefix = ""
         if self.is_static:
             prefix += "static "
@@ -108,6 +110,7 @@ class ProjectInfo:
     has_tests: bool = False
 
     def all_functions(self) -> list[tuple[ModuleInfo, FunctionInfo]]:
+        """Return every function in the project as (module, function) pairs, including class methods."""
         out = []
         for m in self.modules:
             for f in m.functions:
@@ -118,6 +121,7 @@ class ProjectInfo:
         return out
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialise the whole project scan to a plain dict."""
         return asdict(self)
 
 

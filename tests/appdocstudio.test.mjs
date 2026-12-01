@@ -6,12 +6,14 @@ import vm from 'node:vm';
 const root = new URL('..', import.meta.url);
 const html = readFileSync(new URL('index.html', root), 'utf8');
 
+/** Extract the inline script blocks from index.html, failing the test when the page has none. */
 function extractScript() {
   const blocks = [...html.matchAll(/<script>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
   assert.ok(blocks.length >= 1, 'index.html must contain an inline script');
   return blocks.join('\n');
 }
 
+/** Create a minimal DOM element stub exposing only the surface the app script touches. */
 function makeEl() {
   return {
     value: '', textContent: '', innerHTML: '', style: {},
@@ -20,6 +22,7 @@ function makeEl() {
   };
 }
 
+/** Run the app script in a vm context backed by stub DOM elements; returns the context, the element store, the stub document, and an evaluator for probing the app. */
 function loadApp() {
   const elements = new Map();
   const document = {

@@ -12,6 +12,7 @@ from .model import ClassInfo, FunctionInfo, ModuleInfo, Param, first_summary
 
 
 def _unparse(node) -> str | None:
+    """Unparse an AST node back to source text; returns None for a missing node or when unparsing fails."""
     if node is None:
         return None
     try:
@@ -21,6 +22,7 @@ def _unparse(node) -> str | None:
 
 
 def _params(args: ast.arguments) -> list[Param]:
+    """Convert an ast.arguments node to Param records: positional, *args, keyword-only and **kwargs parameters with annotations, defaults, and optionality."""
     out: list[Param] = []
     positional = list(args.posonlyargs) + list(args.args)
     defaults: list = [None] * (len(positional) - len(args.defaults)) + list(args.defaults)
@@ -46,6 +48,7 @@ def _params(args: ast.arguments) -> list[Param]:
 
 
 def _function(node, kind: str = "function") -> FunctionInfo:
+    """Convert a function AST node to a FunctionInfo carrying its docstring and summary, parameters, return annotation, decorators, and async flag."""
     doc = ast.get_docstring(node)
     return FunctionInfo(
         name=node.name,
@@ -61,6 +64,7 @@ def _function(node, kind: str = "function") -> FunctionInfo:
 
 
 def _class(node: ast.ClassDef) -> ClassInfo:
+    """Convert a class AST node to a ClassInfo: base classes, methods (including nested classes' methods), and annotated or assigned properties."""
     doc = ast.get_docstring(node)
     cls = ClassInfo(
         name=node.name,
@@ -86,6 +90,7 @@ def _class(node: ast.ClassDef) -> ClassInfo:
 
 
 def _imports(tree: ast.Module) -> list[str]:
+    """Collect the sorted, de-duplicated module names imported anywhere in the AST."""
     out: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
@@ -98,6 +103,7 @@ def _imports(tree: ast.Module) -> list[str]:
 
 
 def parse_python(source: str, rel_path: str) -> ModuleInfo:
+    """Parse Python source text into a ModuleInfo; a syntax error is recorded as the module's parse_error instead of being raised."""
     mod = ModuleInfo(path=rel_path, language="python", lines=source.count("\n") + 1)
     try:
         tree = ast.parse(source)
@@ -126,5 +132,6 @@ def parse_python(source: str, rel_path: str) -> ModuleInfo:
 
 
 def parse_python_file(path: Path, root: Path) -> ModuleInfo:
+    """Read a Python file (undecodable bytes replaced) and parse it, recording its path relative to the project root."""
     source = path.read_text(encoding="utf-8", errors="replace")
     return parse_python(source, str(path.relative_to(root)))

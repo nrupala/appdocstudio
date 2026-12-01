@@ -78,10 +78,12 @@ TOOLS = [
 
 
 def _text(payload: str) -> dict:
+    """Wrap a text payload in the MCP content envelope."""
     return {"content": [{"type": "text", "text": payload}]}
 
 
 def call_tool(name: str, arguments: dict) -> dict:
+    """Execute one MCP tool by name against a local path and return its text content; raises ValueError for an unknown tool or a missing path argument."""
     if name not in {t["name"] for t in TOOLS}:
         raise ValueError(f"Unknown tool: {name}")
     if name == "list_formats":
@@ -124,6 +126,7 @@ def call_tool(name: str, arguments: dict) -> dict:
 
 
 def handle(request: dict) -> dict | None:
+    """Handle one JSON-RPC request (initialize, ping, tools/list, tools/call) and return the response dict; returns None for notifications and an error response for unknown methods."""
     method = request.get("method")
     req_id = request.get("id")
     if method == "initialize":
@@ -151,6 +154,7 @@ def handle(request: dict) -> dict | None:
 
 
 def main() -> int:
+    """Serve MCP over stdio: read newline-delimited JSON-RPC requests from stdin and write each response to stdout; returns 0 at end of input."""
     for line in sys.stdin:
         line = line.strip()
         if not line:

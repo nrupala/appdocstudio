@@ -44,6 +44,7 @@ def tool_schemas() -> list[dict]:
 
 
 def list_formats() -> str:
+    """Return the standards-format profiles as a JSON array of id, name and authority."""
     return json.dumps(
         [{"id": FORMATS[fid].id, "name": FORMATS[fid].name,
           "authority": FORMATS[fid].authority} for fid in FORMAT_IDS],

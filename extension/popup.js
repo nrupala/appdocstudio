@@ -5,6 +5,11 @@
 let lastContent = "";
 let lastRole = "users";
 
+/**
+ * Read the form fields, ask the local studio API for the chosen role pack,
+ * and show the start of the result; the full content is kept for saving.
+ * On failure (for example when the API is not running) show why and disable Save.
+ */
 async function generate() {
   const api = document.getElementById("api").value.replace(/\/$/, "");
   const path = document.getElementById("path").value.trim();
@@ -31,6 +36,7 @@ async function generate() {
   }
 }
 
+/** Download the last generated pack as a Markdown file named after its role. */
 function save() {
   const blob = new Blob([lastContent], { type: "text/markdown" });
   const url = URL.createObjectURL(blob);

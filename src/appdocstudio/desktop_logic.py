@@ -31,6 +31,7 @@ def config_dir() -> Path:
 
 
 def load_recents(store: Path | None = None) -> list[str]:
+    """Read the recent-projects list from the JSON store; returns up to MAX_RECENTS paths, or an empty list when the store is missing or unreadable."""
     store = store or (config_dir() / "recents.json")
     try:
         data = json.loads(store.read_text(encoding="utf-8"))
@@ -40,6 +41,7 @@ def load_recents(store: Path | None = None) -> list[str]:
 
 
 def remember_project(project_path: str, store: Path | None = None) -> list[str]:
+    """Put a project path at the front of the recent-projects list (de-duplicated, capped at MAX_RECENTS), persist it, and return the updated list."""
     store = store or (config_dir() / "recents.json")
     recents = [project_path] + [p for p in load_recents(store) if p != project_path]
     recents = recents[:MAX_RECENTS]
@@ -95,6 +97,7 @@ def preview(project_path: str, role: str = "users",
 
 
 def scan_summary(project_path: str) -> dict:
+    """Scan a project and return a small summary dict (name, file and line counts, module count, licences) for the desktop status line."""
     project = scan_project(project_path)
     return {
         "name": project.name,

@@ -51,6 +51,7 @@ footer { max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; color: #4
 
 
 def _inline(text: str) -> str:
+    """Escape text for HTML and convert the inline Markdown subset (code spans, bold, italics) to HTML tags."""
     out = html.escape(text)
     out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
     out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
@@ -128,6 +129,7 @@ def markdown_to_html(md: str) -> str:
 
 
 def pack_to_html(pack: Pack, project: ProjectInfo, doc_format: str = "diataxis") -> str:
+    """Render a pack as a complete standalone HTML page: converted body, embedded stylesheet, schema.org JSON-LD metadata, skip link, and footer."""
     md = pack.to_markdown(project, doc_format)
     body = markdown_to_html(md)
     json_ld = {

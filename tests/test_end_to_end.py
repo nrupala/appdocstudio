@@ -22,6 +22,7 @@ FIXTURES = ROOT / "tests" / "fixtures"
 
 
 def make_project(tmp: str) -> Path:
+    """Assemble the demo fixture project (TypeScript and Python fixture modules, LICENSE, package.json, openapi.json) inside a temp directory and return its path."""
     proj = Path(tmp) / "demo"
     proj.mkdir()
     (proj / "billing.ts").write_text((FIXTURES / "sample.ts").read_text())
@@ -41,14 +42,17 @@ def make_project(tmp: str) -> Path:
 
 class ScanAndPackTests(unittest.TestCase):
     def setUp(self):
+        """Create a temp demo project and scan it for the tests in this class."""
         self.tmp = tempfile.TemporaryDirectory()
         self.proj = make_project(self.tmp.name)
         self.project = scan_project(self.proj)
 
     def tearDown(self):
+        """Remove the temp project directory created in setUp."""
         self.tmp.cleanup()
 
     def test_scan_counts_and_licences(self):
+        """The scan names the project from package.json, parses both modules with hashes, detects the MIT licence, and reads the OpenAPI title."""
         self.assertEqual(self.project.name, "demo")
         self.assertEqual(len(self.project.modules), 2)
         spdx = {lic.spdx for lic in self.project.licences}
@@ -57,6 +61,7 @@ class ScanAndPackTests(unittest.TestCase):
         self.assertEqual(self.project.openapi["title"], "Demo API")
 
     def test_all_six_packs_have_diataxis_quadrants(self):
+        """All six packs build in ROLES order, and each pack's Markdown carries all four Diátaxis quadrant headings."""
         packs = build_all_packs(self.project)
         self.assertEqual([p.role for p in packs], list(ROLES))
         for pack in packs:
@@ -65,23 +70,27 @@ class ScanAndPackTests(unittest.TestCase):
                 self.assertIn(f"## {quadrant}", md, f"{pack.role} missing {quadrant}")
 
     def test_developer_pack_has_api_reference(self):
+        """The developer pack's API reference names functions from both fixture modules and lists the OpenAPI endpoint paths."""
         md = build_pack(self.project, "developers").to_markdown(self.project)
         self.assertIn("formatMoney", md)
         self.assertIn("greet", md)
         self.assertIn("/invoices", md)
 
     def test_regulator_pack_is_honest_and_has_hashes(self):
+        """The regulator pack states plainly that it does not certify compliance, and includes the SHA-256 inventory and the MIT licence."""
         md = build_pack(self.project, "regulators").to_markdown(self.project)
         self.assertIn("does **not** certify", md)
         self.assertIn("SHA-256", md)
         self.assertIn("MIT", md)
 
     def test_bom_is_cyclonedx(self):
+        """The generated BOM parses as CycloneDX JSON naming the scanned project as its component."""
         bom = json.loads(bom_json(self.project))
         self.assertEqual(bom["bomFormat"], "CycloneDX")
         self.assertEqual(bom["metadata"]["component"]["name"], "demo")
 
     def test_html_is_wcag_conscious_and_has_jsonld(self):
+        """The HTML rendering carries the language attribute, skip link, main landmark, JSON-LD TechArticle block, and scoped table headers."""
         pack = build_pack(self.project, "users")
         doc = pack_to_html(pack, self.project)
         self.assertIn('lang="en"', doc)
@@ -94,6 +103,7 @@ class ScanAndPackTests(unittest.TestCase):
 
 class CliTests(unittest.TestCase):
     def test_cli_generate_and_role_pack(self):
+        """CLI generate writes all six packs in both media plus the SBOM, and the scan and role-pack commands exit 0."""
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             out = Path(tmp) / "out"
@@ -107,11 +117,13 @@ class CliTests(unittest.TestCase):
                                        "-o", str(Path(tmp) / "ops.md")]), 0)
 
     def test_cli_missing_dir_errors_cleanly(self):
+        """Scanning a nonexistent directory returns exit code 2 instead of raising."""
         self.assertEqual(cli_main(["scan", "/nonexistent/path/xyz"]), 2)
 
 
 class McpTests(unittest.TestCase):
     def test_mcp_round_trip(self):
+        """The MCP server over stdio answers initialize and tools/list, scans and builds a pack via tools/call, and reports a bad path as a tool error."""
         with tempfile.TemporaryDirectory() as tmp:
             proj = make_project(tmp)
             proc = subprocess.Popen(
@@ -153,6 +165,7 @@ if __name__ == "__main__":
 
 class SpdxProseTrapTests(unittest.TestCase):
     def test_prose_licence_mention_is_not_a_licence(self):
+        """A module docstring that merely discusses a licence in prose produces no licence entries for the project."""
         # Regression (independent tester, 2026-10-26): a module whose
         # docstring merely discusses "the MIT License" in prose must not
         # mint a licence entry for the project.

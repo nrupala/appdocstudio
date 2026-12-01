@@ -27,6 +27,7 @@ from .scanner import scan_project
 
 def _write_packs(project, packs, outdir: Path, fmt: str,
                  doc_format: str = "diataxis") -> list[str]:
+    """Write each pack into outdir in the requested medium (Markdown, HTML, or both); returns the written paths."""
     outdir.mkdir(parents=True, exist_ok=True)
     written: list[str] = []
     for pack in packs:
@@ -42,6 +43,7 @@ def _write_packs(project, packs, outdir: Path, fmt: str,
 
 
 def main(argv: list[str] | None = None) -> int:
+    """CLI entry point: parse arguments and run the scan, generate, role-pack, formats, serve, agent-schema, agent or desktop command; returns the exit code."""
     parser = argparse.ArgumentParser(prog="appdocstudio",
                                      description="Generate role-based documentation from a codebase scan.")
     parser.add_argument("--version", action="version", version=f"AppDocStudio {__version__}")

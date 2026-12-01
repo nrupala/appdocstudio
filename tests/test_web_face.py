@@ -22,18 +22,22 @@ INDEX = ROOT / "index.html"
 class WebFaceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        """Read index.html once for all tests in this class."""
         cls.html = INDEX.read_text(encoding="utf-8")
 
     def test_all_six_role_buttons_exist(self):
+        """The page wires a generator button for each of the six roles."""
         for role in ("user", "dev", "maint", "reg", "admin", "ops"):
             self.assertIn(f"genRole('{role}')", self.html)
 
     def test_ten_tabs_exist(self):
+        """The page wires all ten tab buttons by name."""
         for tab in ("scan", "files", "functions", "vars", "flow",
                     "apis", "roles", "version", "audit", "export"):
             self.assertIn(f"showTab('{tab}')", self.html)
 
     def test_inline_script_parses(self):
+        """The inline app script passes node's syntax check (skipped when node is not available)."""
         node = shutil.which("node")
         if node is None:
             self.skipTest("node not available — script parse check not run")
@@ -50,6 +54,7 @@ class WebFaceTests(unittest.TestCase):
                          f"inline script does not parse:\n{proc.stderr[:500]}")
 
     def test_projectdata_reads_are_constructed(self):
+        """Every projectData key the script reads is present in both projectData constructions."""
         # Regression guard for the 2026-11-15 walk finding: exportFull()
         # read projectData.path, but neither projectData construction
         # ever set it, so the Full Docs export printed "# undefined".
@@ -65,6 +70,7 @@ class WebFaceTests(unittest.TestCase):
                                  f"constructed in: {body[:80]}")
 
     def test_licence_header_is_apache(self):
+        """The head of the page carries the Apache licence header naming the owning company."""
         self.assertIn("Apache License, Version 2.0", self.html[:600])
         self.assertIn("2351485 ALBERTA INC.", self.html[:600])
 

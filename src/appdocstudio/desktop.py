@@ -25,6 +25,7 @@ from .packs import ROLES
 
 
 def _open_folder(path: str) -> None:
+    """Open a folder in the platform file manager (Explorer on Windows, open on macOS, xdg-open elsewhere)."""
     if sys.platform.startswith("win"):
         os.startfile(path)  # noqa: S606 - opening the user's own output folder
     elif sys.platform == "darwin":
@@ -34,6 +35,7 @@ def _open_folder(path: str) -> None:
 
 
 def main() -> int:
+    """Build and run the desktop window: project and output pickers, role, format and medium selectors, generate and preview actions, and the recent-projects list."""
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
 

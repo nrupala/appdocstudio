@@ -49,6 +49,7 @@ def sentence_case(text: str) -> str:
 
 
 def title_case(text: str) -> str:
+    """Title case: capitalise each word except small joining words (a, the, and, of, ...) away from the first word."""
     words = text.split(" ")
     out = []
     for i, w in enumerate(words):
@@ -72,6 +73,7 @@ class FormatProfile:
     conventions_note: str = ""          # verbal-forms / keyword conventions line
 
     def heading(self, text: str) -> str:
+        """Apply this profile's heading-case rule (as-is, sentence case, or title case) to heading text."""
         if self.heading_case == "sentence":
             return sentence_case(text)
         if self.heading_case == "title":
@@ -79,6 +81,7 @@ class FormatProfile:
         return text
 
     def quadrant(self, quadrant: str) -> str:
+        """Map a Diátaxis quadrant name to this profile's house name, defaulting to the quadrant name itself."""
         return self.quadrant_names.get(quadrant, quadrant)
 
 
@@ -198,6 +201,7 @@ DEFAULT_FORMAT = "diataxis"
 
 
 def get_format(format_id: str | None) -> FormatProfile:
+    """Look up a format profile by id (None or empty selects the base profile); raises ValueError for an unknown id."""
     fid = (format_id or DEFAULT_FORMAT).lower()
     if fid not in FORMATS:
         raise ValueError(f"Unknown format '{format_id}'. Valid formats: {', '.join(FORMAT_IDS)}")
@@ -206,6 +210,7 @@ def get_format(format_id: str | None) -> FormatProfile:
 
 # Front-matter bodies, keyed by the labels used in FormatProfile.front.
 def _front_body(label: str, project, pack) -> str:
+    """Return the front-matter body text for a profile label (Abstract, Foreword, Introduction, and the other front blocks) for a project and pack."""
     name = project.name
     if label == "Abstract":
         return (f"This document is the {pack.title.lower()} for {name}, generated from "

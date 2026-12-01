@@ -32,6 +32,7 @@ export class InvoiceService {
   private counter: number = 0;
   readonly name: string = "invoices";
 
+  /** Create a service whose invoice ids carry the given prefix. */
   constructor(private readonly prefix: string = "INV") {}
 
   /** Create a new invoice. */
@@ -40,10 +41,12 @@ export class InvoiceService {
     return { id: `${this.prefix}-${this.counter}`, total, currency };
   }
 
+  /** Return a one-line description of this service. */
   static describe(): string {
     return "InvoiceService creates invoices";
   }
 
+  /** The number of invoices created so far by this service. */
   get size(): number {
     return this.counter;
   }
@@ -51,5 +54,6 @@ export class InvoiceService {
 
 export const defaultLocale = "en-CA";
 
+/** Summarize an invoice as "id: total" on one line. */
 export const summarize = (invoice: Invoice): string =>
   `${invoice.id}: ${invoice.total}`;

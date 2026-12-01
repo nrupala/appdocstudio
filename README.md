@@ -1,7 +1,7 @@
 # AppDocStudio — one scan, six audience-tailored documentation sets
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-1.2.0-blue" alt="Version">
+  <img src="https://img.shields.io/badge/Version-1.3.1-blue" alt="Version">
   <img src="https://img.shields.io/badge/License-Apache--2.0-green" alt="License: Apache-2.0">
   <img src="https://img.shields.io/badge/Dependencies-zero-yellow" alt="Zero dependencies">
   <img src="https://img.shields.io/badge/Role%20Based%20Docs-6%20audiences-purple" alt="Six role packs">

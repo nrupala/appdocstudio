@@ -40,6 +40,7 @@ _LICENCE_MARKERS = [
 
 
 def detect_spdx(text: str) -> str | None:
+    """Detect a licence's SPDX identifier in the first 4000 characters of text: an explicit SPDX-License-Identifier tag wins, else a known licence-title marker; returns None when neither matches."""
     head = text[:4000]
     m = re.search(r"SPDX-License-Identifier:\s*([A-Za-z0-9.+-]+)", head)
     if m:
@@ -51,6 +52,7 @@ def detect_spdx(text: str) -> str | None:
 
 
 def _read_json(path: Path) -> dict | None:
+    """Read and parse a JSON file; returns None when the file is unreadable or its content is not valid JSON."""
     try:
         return json.loads(path.read_text(encoding="utf-8", errors="replace"))
     except Exception:
@@ -58,6 +60,7 @@ def _read_json(path: Path) -> dict | None:
 
 
 def scan_project(root: str | Path) -> ProjectInfo:
+    """Walk a project directory and build its ProjectInfo: file and line counts, parsed modules with SHA-256 hashes, licences, dependencies, scripts, config files, CI workflows, and any OpenAPI description. Raises NotADirectoryError when root is not a directory."""
     root = Path(root).resolve()
     if not root.is_dir():
         raise NotADirectoryError(f"Not a directory: {root}")

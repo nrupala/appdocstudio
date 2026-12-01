@@ -54,6 +54,7 @@ ENDPOINTS = [
 
 
 def _formats_payload() -> list[dict]:
+    """Build the /v1/formats payload: id, name, authority, numbering and heading case per profile."""
     return [{"id": p.id, "name": p.name, "authority": p.authority,
              "numbered": p.numbered, "heading_case": p.heading_case}
             for p in (FORMATS[fid] for fid in FORMAT_IDS)]
@@ -116,6 +117,7 @@ def openapi_spec() -> dict:
 
 
 def _render(pack, project, medium: str, doc_format: str) -> str:
+    """Render one pack in the requested medium (Markdown or HTML) and standards-format profile."""
     return (pack.to_markdown(project, doc_format) if medium == "md"
             else pack_to_html(pack, project, doc_format))
 
@@ -176,9 +178,11 @@ class _Handler(BaseHTTPRequestHandler):
     server_version = f"AppDocStudio/{__version__}"
 
     def log_message(self, *args):  # keep stdout clean
+        """Silence the default per-request logging so server output stays clean."""
         pass
 
     def _authorized(self) -> bool:
+        """Check the Authorization header against the server's bearer token; open when no token is set."""
         token = getattr(self.server, "api_token", None)
         if not token:
             return True
@@ -186,6 +190,7 @@ class _Handler(BaseHTTPRequestHandler):
         return hmac.compare_digest(header, f"Bearer {token}")
 
     def _json(self, status: int, body) -> None:
+        """Write body to the client as a JSON response with the given status code."""
         data = json.dumps(body).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -194,10 +199,12 @@ class _Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self) -> None:
+        """Dispatch a GET request through handle_get and reply with its JSON result."""
         status, body = handle_get(urlsplit(self.path).path, self._authorized())
         self._json(status, body)
 
     def do_POST(self) -> None:
+        """Parse the JSON request body and dispatch through handle_post; a body that is not a JSON object gets a 400."""
         try:
             length = int(self.headers.get("Content-Length") or 0)
             payload = json.loads(self.rfile.read(length) or b"{}")
@@ -214,6 +221,7 @@ class _Handler(BaseHTTPRequestHandler):
 
 def make_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT,
                 token: str | None = None) -> ThreadingHTTPServer:
+    """Create the HTTP server for host/port, resolving the API token from the argument or the token environment variable."""
     server = ThreadingHTTPServer((host, port), _Handler)
     server.api_token = token if token is not None else os.environ.get(TOKEN_ENV)
     return server
@@ -221,6 +229,7 @@ def make_server(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT,
 
 def serve(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT,
           token: str | None = None) -> int:
+    """Run the API server in the foreground until Ctrl+C; returns 0 on shutdown."""
     server = make_server(host, port, token)
     auth = "bearer-token auth ON" if server.api_token else "no token (loopback trust)"
     print(f"AppDocStudio API listening on http://{host}:{server.server_address[1]} "

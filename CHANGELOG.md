@@ -5,6 +5,26 @@ All notable changes to AppDocStudio are documented here. Format follows
 
 ## [Unreleased]
 
+## [1.3.1] — 2026-11-15
+
+### Fixed
+- **Web face Full Docs export printed `# undefined`:** `exportFull()` read
+  `projectData.path`, but neither `projectData` construction ever set it.
+  Fixed, with a regression guard in `tests/test_web_face.py` (every key
+  read off `projectData` must be constructed). (PR #8)
+
+## [1.3.0] — 2026-11-09
+
+### Added
+- **API self-description + token auth:** the REST API serves its own
+  OpenAPI 3.1 description at `/openapi.json`, built from the live version
+  and route table; an optional bearer token (`--token` or the
+  `APPDOCSTUDIO_API_TOKEN` environment variable) gates every `/v1/*`
+  route while `/health` and `/openapi.json` stay open.
+- **Desktop preview, output-medium choice, and recents:** the desktop app
+  previews one pack in-window, chooses the output medium, and offers
+  clickable recent projects. (PR #7)
+
 ## [1.2.0] — 2026-11-09
 
 ### Added
